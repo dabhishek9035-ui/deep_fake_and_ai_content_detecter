@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0c0e">
+  <title>Verity · AI image detector</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M2 12h20"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.3 7M3 5v6h6m3-4v5l3.5 2"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.55c-1.15.72-1.6 1.05-1.6 2.45m0 3v.1"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5.3 5.3L12 3l5.3 5.3M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c-2 2-5 3-8 3v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5c-3 0-6-1-8-3Z"/><path d="m8.5 11.8 2.3 2.2 4.8-5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="m6 18 12-12M6 6h12v12"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+  </svg>
+
+  <header>
+    <div class="bar wrap">
+      <a class="brand" href="#analyze"><img src="/assets/mark.svg" alt="" width="35" height="35">Verity</a>
+      <nav aria-label="Main">
+        <a href="#analyze" id="nav-analyze" aria-current="page"><svg class="icon"><use href="#scan"/></svg>Analyzer</a>
+        <a href="#history" id="nav-history"><svg class="icon"><use href="#clock"/></svg>History</a>
+      </nav>
+      <div class="tools">
+        <button id="health" aria-haspopup="dialog"><i></i><span>Connecting</span></button>
+        <button id="guide" aria-haspopup="dialog" aria-label="How it works"><svg class="icon"><use href="#help"/></svg><span>How it works</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>Enable JavaScript to analyze images in Verity.</noscript>
+    <section id="home" aria-labelledby="start-title">
+      <h1 id="start-title">AI image detector</h1>
+      <p class="intro">Check an image for signs of AI generation or digital manipulation.</p>
+      <input hidden type="file" id="picker" accept=".jpeg,.jpg,.png,.webp,image/jpeg,image/png,image/webp">
+      <div id="dropzone">
+        <img class="face" src="/assets/scan.png" fetchpriority="high" alt="">
+        <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="drop-copy">
+          <svg class="pictures" aria-hidden="true" viewBox="0 0 88 76" fill="none">
+            <defs>
+              <linearGradient id="glass" x1=".2" y1="0" x2=".74" y2="1">
+                <stop stop-color="#24524b"/><stop offset="1" stop-color="#102423"/>
+              </linearGradient>
+              <linearGradient id="edge" x1="0" y1="0" x2=".8" y2="1">
+                <stop stop-color="#a0ffe1"/><stop offset="1" stop-color="#49ae96"/>
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-15 34 34)">
+              <rect x="7" y="9" width="53" height="48" rx="8" stroke="#548c80" stroke-width="1.5" fill="#19332f"/>
+              <path d="m8 46 17-16 12 14" stroke="#548c80" stroke-width="1.7"/>
+            </g>
+            <g transform="rotate(10 50 44)" stroke="url(#edge)" stroke-width="1.8">
+              <rect x="23" y="18" width="56" height="49" rx="8" fill="url(#glass)"/>
+              <path d="m24 56 12-13a4 4 0 0 1 6 0l7 7 12-15a4 4 0 0 1 6 0l11.5 12V59a8 8 0 0 1-8 8h-39a8 8 0 0 1-8-8Z" fill="#3fa58a" fill-opacity=".42"/>
+              <circle cx="39" cy="32" r="4" fill="#90ffdd" stroke="none"/>
+            </g>
+          </svg>
+          <h2><span class="desktop-copy">Drop an image here</span><span class="phone-copy">Add an image</span></h2>
+          <p id="limits">JPG, PNG or WebP <span>·</span> Up to 20 MB</p>
+          <div class="actions">
+            <button class="primary" id="browse" aria-describedby="limits"><svg class="icon"><use href="#upload"/></svg>Upload image</button>
+            <span class="paste">or paste <kbd id="modifier">Ctrl</kbd><kbd>V</kbd></span>
+          </div>
+        </div>
+      </div>
+      <p id="privacy"><svg class="icon"><use href="#shield"/></svg><span>Processed locally. Uploads are discarded after analysis.</span></p>
+      <div class="samples-head">
+        <h2>Try a sample</h2>
+        <label class="toggle"><input type="checkbox" role="switch" id="reveal">Show sources</label>
+      </div>
+      <div id="samples"></div>
+    </section>
+
+    <section id="pending" hidden aria-labelledby="progress-title">
+      <div class="spinner"></div>
+      <h1 id="progress-title" tabindex="-1">Analyzing image…</h1>
+      <p class="intro" id="working-on"></p>
+      <button class="secondary" id="cancel">Cancel</button>
+    </section>
+
+    <section id="report" hidden aria-labelledby="result-title">
+      <div class="section-head">
+        <h1 id="result-title" tabindex="-1">Analysis results</h1>
+        <div class="actions">
+          <button id="export" class="secondary"><svg class="icon"><use href="#download"/></svg>Export JSON</button>
+          <a href="#analyze" class="primary"><svg class="icon"><use href="#plus"/></svg>New scan</a>
+        </div>
+      </div>
+      <div class="report-grid">
+        <section class="panel preview" aria-label="Image inspection">
+          <div class="views" aria-label="Image view" role="group"></div>
+          <button class="viewport" aria-label="Enlarge image" aria-haspopup="dialog">
+            <img id="preview" alt="">
+            <svg class="icon"><use href="#expand"/></svg>
+          </button>
+          <p id="caption"></p>
+        </section>
+        <section class="panel summary" aria-labelledby="verdict">
+          <div class="eyebrow">Assessment <span id="duration"></span></div>
+          <h2 id="verdict"></h2>
+          <p id="reason"></p>
+          <div id="scores"></div>
+          <p id="source-note"></p>
+          <button class="text-button" id="explain" aria-haspopup="dialog"><svg class="icon"><use href="#help"/></svg>How to read this result</button>
+        </section>
+      </div>
+      <div class="facts">
+        <details open><summary>File details</summary><dl id="metadata"></dl></details>
+        <details open><summary>Forensic measurements</summary><dl id="diagnostics"></dl>
+          <p class="note">These measurements describe the central region. Edges and compression can also produce bright areas. Only model scores affect the assessment.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="recent" hidden aria-labelledby="history-title">
+      <div class="section-head">
+        <h1 id="history-title" tabindex="-1">Scan history</h1>
+        <button class="secondary" id="clear"><svg class="icon"><use href="#trash"/></svg>Clear history</button>
+      </div>
+      <p class="intro">The last 10 scans stay in this tab until you refresh or close it.</p>
+      <div id="past"></div>
+      <div class="empty">
+        <svg class="icon"><use href="#clock"/></svg>
+        <h2>No scans yet</h2>
+        <a href="#analyze" class="primary">Analyze an image</a>
+      </div>
+    </section>
+    <div id="error" role="alert" hidden>
+      <span></span><button id="dismiss" aria-label="Dismiss error"><svg class="icon"><use href="#close"/></svg></button>
+    </div>
+  </main>
+
+  <dialog id="about" aria-labelledby="how-title">
+    <button data-close aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="how-title">How it works</h2>
+    <h3>What the models see</h3>
+    <p>Verity checks still JPEG, PNG and WebP files up to 20 MB and 24 megapixels. Inspect each model’s input in the results. Center crops can miss edges and resizing can hide fine details.</p>
+    <p>A higher score means more signs of AI generation or manipulation. Each model uses its own calibration. These scores can be wrong, especially on compressed or unfamiliar images.</p>
+    <h3>How Verity decides</h3>
+    <ul>
+      <li><b>Likely authentic</b> when all scores are below 30%.</li>
+      <li><b>Likely AI or manipulated</b> when all scores exceed 70%.</li>
+      <li><b>Needs review</b> for other combinations, including the cutoffs, or if no model is loaded.</li>
+    </ul>
+    <p>Scores are rounded for display. Check the original source before making a decision. The app does not verify content credentials or confirm who made an image.</p>
+    <h3>Where your images go</h3>
+    <p>Images are sent to this app’s server for processing. It discards uploads after analysis. Recent scans stay in this tab’s memory until cleared or refreshed. Exported reports include file metadata.</p>
+    <a href="/docs" target="_blank" rel="noopener" class="text-button">API documentation <svg class="icon"><use href="#arrow"/></svg></a>
+  </dialog>
+  <dialog id="model-info" aria-labelledby="models-title">
+    <button data-close aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+    <h2 id="models-title">Model status</h2>
+    <div id="models"></div>
+    <button class="secondary" id="recheck">Refresh status</button>
+  </dialog>
+  <dialog id="enlarged" aria-label="Image inspection">
+    <button data-close aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+    <img alt="">
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Clear scan history?</h2>
+    <p>This removes all scans from this tab. Exported files are unaffected.</p>
+    <div class="actions"><button class="secondary" data-close>Cancel</button><button class="primary" id="remove">Clear history</button></div>
+  </dialog>
+</body>
+</html>
