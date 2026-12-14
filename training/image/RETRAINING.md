@@ -2,7 +2,7 @@
 
 ## Run in Colab
 
-Upload [train_v2_colab.ipynb](train_v2_colab.ipynb) to [Colab](https://colab.research.google.com/), select a GPU runtime (L4 or T4) and run all cells. The notebook embeds the full Schema-3 project source (`detector/vision.py`, `training/hybrid.py`, `training/train_v2.py`) and writes outputs to `/content/runs/<RUN_NAME>` by default (no Google Drive OAuth required unless `USE_DRIVE = True` or `SAVE_TO_DRIVE = True`).
+Upload [train_v2_colab.ipynb](train_v2_colab.ipynb) to [Colab](https://colab.research.google.com/), select a GPU runtime (L4 or T4) and run all cells. The notebook embeds the full Schema-3 project source (`detector/vision.py`, `training/common.py`, `training/image/hybrid.py`, `training/image/train_v2.py`) and writes outputs to `/content/runs/<RUN_NAME>` by default (no Google Drive OAuth required unless `USE_DRIVE = True` or `SAVE_TO_DRIVE = True`).
 
 - **Hybrid data (default)**: `DATA_MODE = "hybrid"` stages **Paired-v2** (`Shanmuk4622/ai-detection-dataset-v2`) plus **WildFake-Sample** (`buxtcodes/WildFake-Sample`) in parallel with SHA-256 deduplication across splits. Six generators (`wuerstchen`, `wild_dalle3`, `wild_imagen`, `wild_gigagan`, `wild_stargan`, `wild_mae`) and `wild_celebahq` are kept strictly out of training.
 - **Schema-3 architecture**: `ForensicNet` combines a dual-view ViT (`siglip2-b` global resized image + native-resolution gradient-selected patch, 4-depth `std_mean` + attention pooling) with fixed SRM high-pass residual convolutions and a 2D FFT radial/directional spectrum branch. Epoch 1 warms up the forensic stem and head with the ViT frozen; epochs 2–8 fine-tune the top third of ViT blocks jointly with EMA (`decay=0.992`) and online scale/resampling/codec augmentation.
@@ -12,7 +12,7 @@ Upload [train_v2_colab.ipynb](train_v2_colab.ipynb) to [Colab](https://colab.res
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r training/requirements.txt -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m training.train_v2 --manifest .\manifest.csv --data .\images --output .\runs\verity-03 --encoders siglip2-b --batch 6
+.\.venv\Scripts\python.exe -m training.image.train_v2 --manifest .\manifest.csv --data .\images --output .\runs\verity-03 --encoders siglip2-b --batch 6
 $env:VERITY_TRAIN_SMOKE = "1"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
@@ -20,7 +20,7 @@ $env:VERITY_TRAIN_SMOKE = "1"
 Regenerate the Colab notebook after editing training or model files:
 
 ```powershell
-.\.venv\Scripts\python.exe training/build_colab.py
+.\.venv\Scripts\python.exe training/image/build_colab.py
 ```
 
 ## What the old results tell us

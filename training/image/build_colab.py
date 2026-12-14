@@ -4,7 +4,7 @@ from pathlib import Path
 from textwrap import dedent
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 cells = []
 
 
@@ -44,8 +44,8 @@ import json, shutil, subprocess, sys, torch
 
 WORK = Path("/content/verity-training")
 WORK.mkdir(exist_ok=True)
-for package in ["training", "detector"]:
-    (WORK / package).mkdir(exist_ok=True)
+for package in ["training", "training/image", "detector"]:
+    (WORK / package).mkdir(parents=True, exist_ok=True)
     (WORK / package / "__init__.py").touch()
 %cd /content/verity-training
 if torch.cuda.is_available():
@@ -98,8 +98,9 @@ print(f"Output: {OUT} | Effective batch: {EFFECTIVE_BATCH}")
 cell("""
 ## 2. Install the training source in this runtime
 """)
-for name in ("detector/vision.py", "detector/model.py", "training/train_auto.py",
-             "training/paired.py", "training/hybrid.py", "training/v2_data.py", "training/train_v2.py"):
+for name in ("detector/vision.py", "detector/model.py", "training/common.py",
+             "training/image/paired.py", "training/image/hybrid.py",
+             "training/image/v2_data.py", "training/image/train_v2.py"):
     cell(f"%%writefile {name}\n" + (ROOT / name).read_text(encoding="utf-8"), code=True)
 
 cell("""
@@ -109,7 +110,7 @@ cell("""
 cell("""
 assert torch.cuda.is_available(), "Select a GPU runtime before running training."
 args = [
-    sys.executable, "-u", "-m", "training.train_v2",
+    sys.executable, "-u", "-m", "training.image.train_v2",
     "--data", str(DATA),
     "--output", str(OUT),
     "--epochs", str(EPOCHS),
@@ -205,6 +206,6 @@ notebook = dict(
     ),
     cells=cells,
 )
-target = ROOT / "training/train_v2_colab.ipynb"
+target = ROOT / "training/image/train_v2_colab.ipynb"
 target.write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print(target)

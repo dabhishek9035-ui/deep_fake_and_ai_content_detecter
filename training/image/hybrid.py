@@ -18,7 +18,7 @@ from PIL import Image
 import requests
 from requests.adapters import HTTPAdapter
 
-from training.train_auto import PAIRED, REVISIONS, WILD, download_pool_file, save_atomic
+from training.common import PAIRED, REVISIONS, WILD, download_pool_file, save_atomic
 
 
 PAIRED_DEV = {"real", "sd15", "sdxl", "kandinsky22", "pixart_sigma", "flux_schnell"}

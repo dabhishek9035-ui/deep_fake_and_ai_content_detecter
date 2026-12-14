@@ -12,8 +12,8 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from detector.vision import dual_tensors, features, prepare_dual_views, resize, tensor
-from training import paired
-from training.train_auto import fingerprint, jpeg, save_atomic
+from training.common import fingerprint, jpeg, save_atomic
+from training.image import paired
 
 
 COLUMNS = ["path", "label", "source", "group", "split", "sha256"]

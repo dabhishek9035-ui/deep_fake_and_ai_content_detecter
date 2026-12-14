@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import FileResponse, JSONResponse
 
 from .forensics import artifact, measure, module
+from .text_extract import MIN_WORDS, TEXT_FORMATS, extract_document, extract_stylometrics
 
 MAX_BYTES = 20_000_000
 MAX_BODY = MAX_BYTES + 65_536
@@ -24,6 +25,7 @@ FORMATS = ("JPEG", "PNG", "WEBP")
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 DEFAULT_BUNDLES = [ROOT / "models" / name for name in ("detector.pt", "detector (1).pt")]
+DEFAULT_TEXT_BUNDLE = ROOT / "models" / "text_detector.pt"
 REVIEW = "INCONCLUSIVE_MANUAL_REVIEW"
 LOW, HIGH = 0.30, 0.70
 
@@ -102,9 +104,40 @@ def load_models():
     return models
 
 
+def text_bundle_path():
+    custom = os.getenv("TEXT_DETECTOR_BUNDLE")
+    if custom is not None:
+        return Path(custom) if custom else None
+    return DEFAULT_TEXT_BUNDLE if DEFAULT_TEXT_BUNDLE.is_file() else None
+
+
+def load_text_model():
+    path = text_bundle_path()
+    if path is None:
+        return None
+    import torch
+    from .text_model import TextDetector
+
+    torch.set_num_threads(min(4, torch.get_num_threads()))
+    detector = TextDetector(path)
+    info = dict(
+        id="text_model_1",
+        name="Text Model",
+        architecture=detector.architecture,
+        file=path.name,
+        epoch=detector.epoch,
+        backbone=detector.backbone,
+        training_data_id=detector.data_id,
+        temperature=detector.temperature,
+        offset=detector.offset,
+    )
+    return info, detector
+
+
 @asynccontextmanager
 async def lifespan(app):
     app.state.models = load_models()
+    app.state.text_model = load_text_model()
     app.state.slots = asyncio.Semaphore(2)
     yield
 
@@ -122,9 +155,16 @@ def workspace():
 @app.get("/health")
 def health(request: Request):
     models = [info for info, _ in request.app.state.models]
-    return dict(status="ok", model_loaded=bool(models), models=models,
-                limits=dict(bytes=MAX_BYTES, pixels=MAX_PIXELS, formats=FORMATS),
-                thresholds=dict(low=LOW, high=HIGH))
+    text_entry = getattr(request.app.state, "text_model", None)
+    return dict(
+        status="ok",
+        model_loaded=bool(models),
+        models=models,
+        text_model_loaded=bool(text_entry),
+        text_model=text_entry[0] if text_entry else None,
+        limits=dict(bytes=MAX_BYTES, pixels=MAX_PIXELS, formats=FORMATS, text_formats=TEXT_FORMATS),
+        thresholds=dict(low=LOW, high=HIGH),
+    )
 
 
 def decode(data):
@@ -228,4 +268,95 @@ def analyze_file(file, return_heatmaps, models):
 async def analyze(request: Request, file: UploadFile = File(...), return_heatmaps: bool = Form(True)):
     async with request.app.state.slots:
         result = await run_in_threadpool(analyze_file, file, return_heatmaps, request.app.state.models)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+def analyze_text_input(file, text, text_entry):
+    started = time.perf_counter()
+    if file is not None and text is not None and text.strip():
+        raise HTTPException(422, "Provide either a document file or pasted text, not both")
+    if file is not None:
+        data = file.file.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise HTTPException(413, "File exceeds 20 MB")
+        if not data:
+            raise HTTPException(422, "Empty file")
+        filename = file.filename or "document.txt"
+        try:
+            clean_text, context = extract_document(data, filename)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        digest = hashlib.sha256(data).hexdigest()
+    elif text is not None and text.strip():
+        raw_bytes = text.encode("utf-8")
+        if len(raw_bytes) > MAX_BYTES:
+            raise HTTPException(413, "Text exceeds 20 MB")
+        filename = "pasted.txt"
+        try:
+            clean_text, context = extract_document(raw_bytes, filename)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        digest = hashlib.sha256(raw_bytes).hexdigest()
+    else:
+        raise HTTPException(422, "Upload a .docx, .pdf, .pptx, .ppt, or .txt file, or paste text")
+
+    _, stylo = extract_stylometrics(clean_text)
+    modules = [module(
+        "stylometrics", "UNCALIBRATED",
+        ["Surface lexical diversity, burstiness, and punctuation density measurements."],
+        stylo["lexical_diversity_rttr"], "rttr",
+    )]
+
+    if text_entry is None:
+        modules.append(module("text_backbone", "MODEL_UNAVAILABLE", ["No trained text bundle configured."]))
+        return dict(
+            request_id=uuid.uuid4().hex,
+            document_hash=digest,
+            filename=filename,
+            final_score=None,
+            verdict=REVIEW,
+            fusion_mode="NO_CALIBRATED_MODULE",
+            model_results=[],
+            chunks=[],
+            file_context=context,
+            stylometrics=stylo,
+            text_preview=clean_text[:4000],
+            module_breakdown=modules,
+            total_latency_ms=round((time.perf_counter() - started) * 1000, 2),
+        )
+
+    info, detector = text_entry
+    res = detector.predict_document(clean_text)
+    notes = [f"Calibrated {info['architecture']} output across {len(res['chunks'])} chunk(s)."]
+    if context["word_count"] < MIN_WORDS:
+        notes.append(f"Document contains fewer than {MIN_WORDS} words; verdict requires review.")
+    neural = module(
+        "text_backbone", "ACTIVE", notes,
+        raw=res["logit"], unit="logit", training_data_id=info["training_data_id"],
+    )
+    neural.update(calibrated_prob=res["score"], reliability=1.0, effective_weight=1.0)
+    modules.append(neural)
+    return dict(
+        request_id=uuid.uuid4().hex,
+        document_hash=digest,
+        filename=filename,
+        final_score=res["score"],
+        verdict=res["verdict"],
+        fusion_mode="NEURAL_TEXT",
+        model_results=[dict(**info, logit=res["logit"], score=res["score"], verdict=res["verdict"])],
+        chunks=res["chunks"],
+        file_context=context,
+        stylometrics=res["stylometrics"],
+        text_preview=clean_text[:4000],
+        module_breakdown=modules,
+        total_latency_ms=round((time.perf_counter() - started) * 1000, 2),
+    )
+
+
+@app.post("/analyze-text")
+async def analyze_text(request: Request, file: UploadFile | None = File(None), text: str | None = Form(None)):
+    async with request.app.state.slots:
+        result = await run_in_threadpool(
+            analyze_text_input, file, text, getattr(request.app.state, "text_model", None)
+        )
     return JSONResponse(result, headers={"Cache-Control": "no-store"})

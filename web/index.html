@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0c0e">
-  <title>Verity · AI image detector</title>
+  <title>Verity · AI image and text detector</title>
   <link rel="icon" href="/assets/mark.svg">
   <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/style.css">
@@ -23,6 +23,8 @@
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m3 17 4-4 4 4 6-7 4 5"/></symbol>
+    <symbol id="document" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M8 13h8m-8 4h5"/></symbol>
   </svg>
 
   <header>
@@ -40,12 +42,21 @@
   </header>
 
   <main class="wrap">
-    <noscript>Enable JavaScript to analyze images in Verity.</noscript>
+    <noscript>Enable JavaScript to analyze images and text in Verity.</noscript>
     <section id="home" aria-labelledby="start-title">
-      <h1 id="start-title">AI image detector</h1>
-      <p class="intro">Check an image for signs of AI generation or digital manipulation.</p>
+      <div class="mode-head">
+        <div>
+          <h1 id="start-title">AI image detector</h1>
+          <p class="intro" id="start-intro">Check an image for signs of AI generation or digital manipulation.</p>
+        </div>
+        <div class="mode-bar" role="tablist" aria-label="Detection mode">
+          <button id="mode-image" data-mode="image" role="tab" aria-selected="true" aria-controls="dropzone" class="mode-tab"><svg class="icon"><use href="#photo"/></svg>Image</button>
+          <button id="mode-doc" data-mode="text" role="tab" aria-selected="false" aria-controls="doc-panel" tabindex="-1" class="mode-tab"><svg class="icon"><use href="#document"/></svg>Text &amp; documents</button>
+        </div>
+      </div>
+      <p id="availability" role="status" hidden></p>
       <input hidden type="file" id="picker" accept=".jpeg,.jpg,.png,.webp,image/jpeg,image/png,image/webp">
-      <div id="dropzone">
+      <div id="dropzone" role="tabpanel" aria-labelledby="mode-image">
         <img class="face" src="/assets/scan.png" fetchpriority="high" alt="">
         <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <div class="drop-copy">
@@ -76,7 +87,45 @@
           </div>
         </div>
       </div>
-      <p id="privacy"><svg class="icon"><use href="#shield"/></svg><span>Processed locally. Uploads are discarded after analysis.</span></p>
+      <div id="doc-panel" role="tabpanel" aria-labelledby="mode-doc" hidden>
+        <input hidden type="file" id="doc-picker" accept=".txt,.docx,.pdf,.pptx,.ppt,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint">
+        <div class="doc-box">
+          <div class="doc-head">
+            <label for="doc-text">Your text</label>
+            <button id="doc-sample" class="text-button"><svg class="icon"><use href="#document"/></svg>Try a sample</button>
+            <button id="doc-clear" hidden><svg class="icon"><use href="#trash"/></svg>Clear text</button>
+          </div>
+          <textarea id="doc-text" rows="8" autocomplete="off" spellcheck="false" aria-describedby="doc-hint" placeholder="Paste or type your text here…"></textarea>
+          <div class="doc-foot">
+            <div class="counter">
+              <span id="doc-count">0 words</span>
+              <span id="doc-hint">30+ words for a verdict</span>
+            </div>
+            <button type="button" class="primary" id="doc-submit" disabled aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="icon"><use href="#scan"/></svg>Analyze text</button>
+          </div>
+        </div>
+        <div class="doc-upload">
+          <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <svg class="papers" aria-hidden="true" viewBox="0 0 110 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="page" x2=".45" y2="1"><stop stop-color="#305f55"/><stop offset="1" stop-color="#102623"/></linearGradient>
+              <linearGradient id="beam"><stop stop-color="#78ffd8" stop-opacity="0"/><stop offset=".5" stop-color="#cbffef"/><stop offset="1" stop-color="#78ffd8" stop-opacity="0"/></linearGradient>
+            </defs>
+            <rect x="19" y="16" width="57" height="73" rx="7" transform="rotate(-12 47 52)" fill="#173a33" stroke="#548c80" stroke-width="1.6"/>
+            <path d="M35 17q0-7 7-7h31l17 17v50q0 7-7 7H42q-7 0-7-7z" fill="url(#page)" stroke="#86eacc" stroke-width="1.8"/>
+            <path d="M73 11v12q0 4 4 4h12" stroke="#86eacc" stroke-width="1.8"/>
+            <path d="M47 32h13m-13 9h30m-30 9h30m-30 9h30m-30 9h19" stroke="#7aceb5" stroke-width="2.7"/>
+            <path class="beam" d="M3 54h104" stroke="url(#beam)" stroke-width="2"/>
+          </svg>
+          <h2>Drop a document here</h2>
+          <p id="doc-limits">PDF, DOCX, PPTX, PPT or TXT <span>Up to 20 MB</span></p>
+          <button type="button" class="secondary" id="doc-browse" aria-describedby="doc-limits"><svg class="icon"><use href="#upload"/></svg>Upload document</button>
+        </div>
+      </div>
+      <div id="error" role="alert" hidden>
+        <span></span><button id="dismiss" aria-label="Dismiss error"><svg class="icon"><use href="#close"/></svg></button>
+      </div>
+      <p id="privacy"><svg class="icon"><use href="#shield"/></svg><span>Processed locally. Recent scans stay in this tab until cleared or refreshed.</span></p>
       <div class="samples-head">
         <h2>Try a sample</h2>
         <label class="toggle"><input type="checkbox" role="switch" id="reveal">Show sources</label>
@@ -96,17 +145,26 @@
         <h1 id="result-title" tabindex="-1">Analysis results</h1>
         <div class="actions">
           <button id="export" class="secondary"><svg class="icon"><use href="#download"/></svg>Export JSON</button>
-          <a href="#analyze" class="primary"><svg class="icon"><use href="#plus"/></svg>New scan</a>
+          <a href="#analyze" class="primary" id="new-scan"><svg class="icon"><use href="#plus"/></svg>New scan</a>
         </div>
       </div>
       <div class="report-grid">
         <section class="panel preview" aria-label="Image inspection">
-          <div class="views" aria-label="Image view" role="group"></div>
+          <div class="views" id="image-views" aria-label="Image view" role="group"></div>
           <button class="viewport" aria-label="Enlarge image" aria-haspopup="dialog">
             <img id="preview" alt="">
             <svg class="icon"><use href="#expand"/></svg>
           </button>
+          <div id="doc-preview" hidden>
+            <div class="views text-views" role="group" aria-label="Text view">
+              <button id="show-excerpt" aria-controls="doc-excerpt" aria-pressed="true">Text preview</button>
+              <button id="show-chunks" aria-controls="chunk-list" aria-pressed="false">Passage scores</button>
+            </div>
+            <div id="doc-excerpt" tabindex="0" role="region" aria-label="Text preview" dir="auto"></div>
+            <div id="chunk-list" tabindex="0" role="region" aria-label="Passage scores" hidden></div>
+          </div>
           <p id="caption"></p>
+          <p id="coverage" hidden></p>
         </section>
         <section class="panel summary" aria-labelledby="verdict">
           <div class="eyebrow">Assessment <span id="duration"></span></div>
@@ -118,9 +176,9 @@
         </section>
       </div>
       <div class="facts">
-        <details open><summary>File details</summary><dl id="metadata"></dl></details>
-        <details open><summary>Forensic measurements</summary><dl id="diagnostics"></dl>
-          <p class="note">These measurements describe the central region. Edges and compression can also produce bright areas. Only model scores affect the assessment.</p>
+        <details open><summary id="details-title">File details</summary><dl id="metadata"></dl></details>
+        <details open><summary id="diag-title">Forensic measurements</summary><dl id="diagnostics"></dl>
+          <p class="note" id="diag-note">These measurements describe the central region. Edges and compression can also produce bright areas. Only model scores affect the assessment.</p>
         </details>
       </div>
     </section>
@@ -135,29 +193,29 @@
       <div class="empty">
         <svg class="icon"><use href="#clock"/></svg>
         <h2>No scans yet</h2>
-        <a href="#analyze" class="primary">Analyze an image</a>
+        <a href="#analyze" class="primary">Start a scan</a>
       </div>
     </section>
-    <div id="error" role="alert" hidden>
-      <span></span><button id="dismiss" aria-label="Dismiss error"><svg class="icon"><use href="#close"/></svg></button>
-    </div>
   </main>
 
   <dialog id="about" aria-labelledby="how-title">
     <button data-close aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
     <h2 id="how-title">How it works</h2>
-    <h3>What the models see</h3>
-    <p>Verity checks still JPEG, PNG and WebP files up to 20 MB and 24 megapixels. Inspect each model’s input in the results. Center crops can miss edges and resizing can hide fine details.</p>
-    <p>A higher score means more signs of AI generation or manipulation. Each model uses its own calibration. These scores can be wrong, especially on compressed or unfamiliar images.</p>
-    <h3>How Verity decides</h3>
-    <ul>
-      <li><b>Likely authentic</b> when all scores are below 30%.</li>
-      <li><b>Likely AI or manipulated</b> when all scores exceed 70%.</li>
-      <li><b>Needs review</b> for other combinations, including the cutoffs, or if no model is loaded.</li>
-    </ul>
-    <p>Scores are rounded for display. Check the original source before making a decision. The app does not verify content credentials or confirm who made an image.</p>
-    <h3>Where your images go</h3>
-    <p>Images are sent to this app’s server for processing. It discards uploads after analysis. Recent scans stay in this tab’s memory until cleared or refreshed. Exported reports include file metadata.</p>
+    <div id="guide-image">
+      <h3>Images</h3>
+      <p>Upload a still JPEG, PNG or WebP up to 20 MB and 24 megapixels. Compression and resizing can obscure signs of editing. Noise and JPEG error views help you inspect the image but do not affect the score.</p>
+      <p>All model scores must fall below 30% for <b>Likely authentic</b> or above 70% for <b>Likely AI or manipulated</b>. Disagreement requires review.</p>
+    </div>
+    <div id="guide-text">
+      <h3>Text and documents</h3>
+      <p>Paste text or upload a document with selectable text. Verity reads up to 500,000 characters, including speaker notes in PPTX files. It cannot read text in pictures or scanned pages.</p>
+      <p>The model combines writing patterns with up to 16 passages of 512 tokens each. Passages can overlap. Longer passages and high scores carry extra weight. The score does not tell you what percentage of the text AI wrote.</p>
+      <p>With at least 30 words, a score below 30% means <b>Likely human</b> and above 70% means <b>Likely AI-generated</b>. Shorter texts always need review. Dialogue and short news stories are especially prone to false positives.</p>
+    </div>
+    <h3>When to review</h3>
+    <p>Scores from 30% through 70% or a missing model mean <b>Needs review</b>. Displayed scores are rounded. Check the original source before drawing conclusions about authorship.</p>
+    <h3>Privacy</h3>
+    <p>This app’s server discards inputs after processing. The last 10 reports stay in this tab until cleared or refreshed. Exported reports include metadata and, for text scans, excerpts of your writing.</p>
     <a href="/docs" target="_blank" rel="noopener" class="text-button">API documentation <svg class="icon"><use href="#arrow"/></svg></a>
   </dialog>
   <dialog id="model-info" aria-labelledby="models-title">

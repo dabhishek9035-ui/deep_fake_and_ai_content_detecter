@@ -1,4 +1,4 @@
-"""Train and calibrate a Verity Schema-3 dual-view forensic detector. Run as python -m training.train_v2."""
+"""Train and calibrate a Verity Schema-3 dual-view forensic detector. Run as python -m training.image.train_v2."""
 import argparse
 import gc
 import json
@@ -20,9 +20,9 @@ from torch import nn
 from torch.utils.data import DataLoader, WeightedRandomSampler
 
 from detector.vision import ENCODERS, PREPROCESS_V3, ForensicNet, ForensicVisionDetector
-from training import hybrid, paired
-from training.train_auto import fingerprint, save_atomic, seed_all, source_metrics
-from training.v2_data import EVAL_VIEWS, ForensicDataset, audit, encoder_hash, open_rgb, weights
+from training.common import fingerprint, save_atomic, seed_all, source_metrics
+from training.image import hybrid, paired
+from training.image.v2_data import EVAL_VIEWS, ForensicDataset, audit, encoder_hash, open_rgb, weights
 
 
 PILOT = Path("/content/drive/MyDrive/deepfake/runs/convnext-pilot-01")
@@ -353,7 +353,7 @@ def score_report(rows, logits, temperature, offset):
 def evaluate_baselines(args, rows, device):
     """Reproduce the shipped schema-1 decisions on the same files, views and cutoffs."""
     from detector.model import Detector
-    from training.v2_data import apply_eval_view
+    from training.image.v2_data import apply_eval_view
 
     legacy = [Detector(path) for path in args.baselines]
     for detector in legacy:

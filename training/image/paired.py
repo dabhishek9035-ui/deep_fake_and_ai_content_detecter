@@ -6,7 +6,7 @@ import tempfile
 
 import pandas as pd
 
-from training.train_auto import PAIRED, REVISIONS, download_pool_file, save_atomic
+from training.common import PAIRED, REVISIONS, download_pool_file, save_atomic
 
 
 TRAIN = {"real", "sd15", "kandinsky22", "pixart_sigma"}

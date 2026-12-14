@@ -16,9 +16,9 @@ try:
     import pandas as pd
     import torch
     from detector.vision import ForensicNet, ForensicResidualStem, dual_tensors, prepare_dual_views
-    from training import hybrid
-    from training.paired import ALLOWED, UNSEEN, plan_index, stage
-    from training.v2_data import audit, weights
+    from training.image import hybrid
+    from training.image.paired import ALLOWED, UNSEEN, plan_index, stage
+    from training.image.v2_data import audit, weights
 except ImportError:
     pd = None
 
@@ -66,7 +66,7 @@ class TrainingTests(unittest.TestCase):
             def local(session, repo, name, cache):
                 return root / name
             listing = {"siblings": [{"rfilename": name} for name in shards]}
-            with patch("training.paired.download_pool_file", side_effect=local) as download, \
+            with patch("training.image.paired.download_pool_file", side_effect=local) as download, \
                     patch("requests.Session.get") as get:
                 get.return_value.json.return_value = listing
                 first = stage(root)
@@ -168,7 +168,7 @@ class TrainingTests(unittest.TestCase):
             index = root / "index.csv"
             table.to_csv(index, index=False)
             out = root / "experiment"
-            command = [sys.executable, "-m", "training.train_v2", "--manifest", str(index),
+            command = [sys.executable, "-m", "training.image.train_v2", "--manifest", str(index),
                        "--data", str(root), "--output", str(out), "--epochs", "2",
                        "--batch", "4", "--workers", "0", "--evaluate"]
             if all(p.is_file() for p in api.DEFAULT_BUNDLES):
