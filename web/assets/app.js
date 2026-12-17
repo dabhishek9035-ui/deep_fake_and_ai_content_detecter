@@ -1,4 +1,7 @@
+import {setupHumanizer} from "./humanizer.js";
+
 const $ = (selector) => document.querySelector(selector);
+const updateHumanizer = setupHumanizer(checkHealth);
 const home = $("#home");
 const dropzone = $("#dropzone");
 const picker = $("#picker");
@@ -68,8 +71,10 @@ for (const dialog of document.querySelectorAll("dialog")) {
   });
 }
 $("#guide").onclick = $("#explain").onclick = () => {
-  $("#guide-image").hidden = $("#recent").hidden && mode === "text";
-  $("#guide-text").hidden = $("#recent").hidden && mode === "image";
+  const writing = !$("#humanizer").hidden;
+  $("#guide-image").hidden = writing || ($("#recent").hidden && mode === "text");
+  $("#guide-text").hidden = writing || ($("#recent").hidden && mode === "image");
+  $("#guide-humanizer").hidden = !writing;
   openDialog("#about");
 };
 $("#health").onclick = () => openDialog("#model-info");
@@ -100,7 +105,8 @@ async function checkHealth() {
     const response = await fetch("/health", {cache: "no-store", signal: AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     status = await response.json();
-    const count = status.models.length + Number(!!status.text_model_loaded);
+    const count = status.models.length + Number(!!status.text_model_loaded) +
+      Number(status.humanizer?.state === "ready");
     indicator.dataset.state = count ? "ready" : "missing";
     $("#health span").textContent = count ? `${count} model${count > 1 ? "s" : ""} online` : "No models";
     panel.replaceChildren();
@@ -118,6 +124,17 @@ async function checkHealth() {
     }
     if (!status.models.length) panel.append(element("p", "Image model unavailable. Only metadata and pixel measurements are available."));
     if (!status.text_model_loaded) panel.append(element("p", "Text model unavailable. Only text extraction and writing statistics are available."));
+    if (status.humanizer) {
+      const details = element("dl");
+      const h = status.humanizer;
+      addFact(details, "Model", "Qwen3 4B · V2 adapter");
+      addFact(details, "Status", h.message || ({
+        installed: "Loads on first use", ready: "Online", loading: "Loading…",
+      })[h.state] || "Unavailable");
+      if (h.runtime) addFact(details, "Runtime", h.runtime);
+      addFact(details, "Input", `${h.max_tokens} tokens`);
+      panel.append(element("h3", "Text humanizer"), details);
+    }
   } catch {
     status = null;
     indicator.dataset.state = "offline";
@@ -125,9 +142,20 @@ async function checkHealth() {
     panel.replaceChildren(element("p", "Cannot reach the detector. Start the server and refresh its status."));
   } finally {
     $("#recheck").disabled = false;
+    updateHumanizer(status);
     showAvailability();
   }
 }
+
+// A local model download can finish while the user is working on a draft.
+function checkEditorSetup() {
+  if (!document.hidden && location.hash === "#humanizer" &&
+      (!status || ["unavailable", "loading"].includes(status.humanizer?.state))) {
+    checkHealth();
+  }
+}
+document.addEventListener("visibilitychange", checkEditorSetup);
+setInterval(checkEditorSetup, 30000);
 
 for (const [title, name, origin, position] of sources) {
   const button = element("button", null, "sample");
@@ -225,8 +253,9 @@ $("#doc-submit").onclick = () => {
 
 function showSection(id, focus = true) {
   for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== id;
+  const nav = id === "recent" ? "nav-history" : id === "humanizer" ? "nav-humanizer" : "nav-analyze";
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.id === (id === "recent" ? "nav-history" : "nav-analyze")) link.setAttribute("aria-current", "page");
+    if (link.id === nav) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   $("#error").hidden = true;
@@ -260,6 +289,11 @@ function resetWork() {
 function route(focus = true) {
   resetWork();
   const hash = location.hash;
+  if (hash === "#humanizer") {
+    showSection("humanizer", focus);
+    checkEditorSetup();
+    return;
+  }
   if (hash === "#history") {
     renderHistory();
     showSection("recent", focus);

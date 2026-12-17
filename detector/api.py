@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.responses import FileResponse, JSONResponse
 
 from .forensics import artifact, measure, module
+from .humanizer import EditorBusy, EditorUnavailable, Humanizer
 from .text_extract import MIN_WORDS, TEXT_FORMATS, extract_document, extract_stylometrics
 
 MAX_BYTES = 20_000_000
@@ -138,11 +139,12 @@ def load_text_model():
 async def lifespan(app):
     app.state.models = load_models()
     app.state.text_model = load_text_model()
+    app.state.humanizer = Humanizer()
     app.state.slots = asyncio.Semaphore(2)
     yield
 
 
-app = FastAPI(title="Image authenticity detector", lifespan=lifespan)
+app = FastAPI(title="Verity · Detection and text editing", lifespan=lifespan)
 app.add_middleware(UploadLimit)
 app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
 
@@ -162,9 +164,23 @@ def health(request: Request):
         models=models,
         text_model_loaded=bool(text_entry),
         text_model=text_entry[0] if text_entry else None,
+        humanizer=request.app.state.humanizer.status(),
         limits=dict(bytes=MAX_BYTES, pixels=MAX_PIXELS, formats=FORMATS, text_formats=TEXT_FORMATS),
         thresholds=dict(low=LOW, high=HIGH),
     )
+
+
+@app.post("/humanize")
+async def humanize(request: Request, text: str = Form("")):
+    try:
+        result = await run_in_threadpool(request.app.state.humanizer.run, text)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    except EditorBusy as error:
+        raise HTTPException(429, str(error), headers={"Retry-After": "5"}) from error
+    except EditorUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
 
 def decode(data):

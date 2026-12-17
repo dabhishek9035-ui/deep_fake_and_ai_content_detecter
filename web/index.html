@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0c0e">
-  <title>Verity · AI image and text detector</title>
+  <title>Verity · AI detector and text humanizer</title>
   <link rel="icon" href="/assets/mark.svg">
   <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/style.css">
@@ -25,6 +25,8 @@
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
     <symbol id="photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m3 17 4-4 4 4 6-7 4 5"/></symbol>
     <symbol id="document" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M8 13h8m-8 4h5"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="m14 5 5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6ZM14 21h7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
   </svg>
 
   <header>
@@ -32,6 +34,7 @@
       <a class="brand" href="#analyze"><img src="/assets/mark.svg" alt="" width="35" height="35">Verity</a>
       <nav aria-label="Main">
         <a href="#analyze" id="nav-analyze" aria-current="page"><svg class="icon"><use href="#scan"/></svg>Analyzer</a>
+        <a href="#humanizer" id="nav-humanizer"><svg class="icon"><use href="#pencil"/></svg>Humanizer</a>
         <a href="#history" id="nav-history"><svg class="icon"><use href="#clock"/></svg>History</a>
       </nav>
       <div class="tools">
@@ -133,6 +136,56 @@
       <div id="samples"></div>
     </section>
 
+    <section id="humanizer" hidden aria-labelledby="humanizer-title">
+      <h1 id="humanizer-title" tabindex="-1">Text humanizer</h1>
+      <p class="intro">Turn wordy English into a clearer draft. Compare the suggestion with your original before using it.</p>
+      <p id="rewrite-availability" class="warning" role="status" hidden></p>
+      <div class="writing-desk">
+        <div class="doc-box">
+          <div class="doc-head">
+            <label for="rewrite-source">Original</label>
+            <button id="rewrite-sample" class="text-button"><svg class="icon"><use href="#document"/></svg>Try a sample</button>
+            <button id="rewrite-clear" hidden><svg class="icon"><use href="#trash"/></svg>Clear</button>
+          </div>
+          <textarea id="rewrite-source" placeholder="Paste or type a passage here…" spellcheck="false" autocomplete="off" aria-describedby="rewrite-limit" rows="9"></textarea>
+          <div class="doc-foot">
+            <div class="counter">
+              <span id="rewrite-count">0 words</span>
+              <span id="rewrite-limit">Up to 650 tokens</span>
+            </div>
+            <button class="primary" id="rewrite-submit" disabled aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="icon"><use href="#pencil"/></svg>Humanize</button>
+          </div>
+        </div>
+        <section class="doc-box suggestion" aria-labelledby="rewrite-title">
+          <div class="doc-head">
+            <h2 id="rewrite-title">Suggested rewrite</h2>
+            <label id="rewrite-toggle" class="toggle" hidden><input type="checkbox" role="switch" id="rewrite-highlight" checked>Highlight edits</label>
+          </div>
+          <div id="rewrite-body" aria-busy="false">
+            <div id="rewrite-empty">
+              <svg aria-hidden="true" viewBox="0 0 94 70" fill="none" stroke="currentColor" stroke-linecap="round">
+                <rect x="13" y="7" width="62" height="52" rx="8" fill="#16332f" stroke="#427f70"/>
+                <path d="M24 20h40M24 30h29M24 40h16M24 50h22" stroke="#70baaa" stroke-width="2.4"/>
+                <use href="#pencil" x="48" y="29" width="37" height="37" fill="#17352e" stroke-width="1.7"/>
+              </svg>
+              <p>Your rewrite will appear here.</p>
+            </div>
+            <div id="rewrite-busy" hidden><div class="spinner"></div><span></span></div>
+            <div id="rewrite-result" dir="auto" role="region" aria-label="Rewritten text" tabindex="0" hidden></div>
+          </div>
+          <div class="doc-foot">
+            <span class="counter" id="rewrite-output-count">Verity V2</span>
+            <div class="actions">
+              <button id="rewrite-download" aria-label="Download rewrite as text" title="Download as TXT" disabled><svg class="icon"><use href="#download"/></svg></button>
+              <button id="rewrite-copy" class="secondary" disabled><svg class="icon"><use href="#copy"/></svg><span>Copy text</span></button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <p id="rewrite-message" role="status" aria-live="polite"></p>
+      <p class="rewrite-privacy"><svg class="icon"><use href="#shield"/></svg>Rewrites stay out of scan history. Check names, numbers and claims before sharing.</p>
+    </section>
+
     <section id="pending" hidden aria-labelledby="progress-title">
       <div class="spinner"></div>
       <h1 id="progress-title" tabindex="-1">Analyzing image…</h1>
@@ -211,6 +264,11 @@
       <p>Paste text or upload a document with selectable text. Verity reads up to 500,000 characters, including speaker notes in PPTX files. It cannot read text in pictures or scanned pages.</p>
       <p>The model combines writing patterns with up to 16 passages of 512 tokens each. Passages can overlap. Longer passages and high scores carry extra weight. The score does not tell you what percentage of the text AI wrote.</p>
       <p>With at least 30 words, a score below 30% means <b>Likely human</b> and above 70% means <b>Likely AI-generated</b>. Shorter texts always need review. Dialogue and short news stories are especially prone to false positives.</p>
+    </div>
+    <div id="guide-humanizer">
+      <h3>Text humanizer</h3>
+      <p>V2 uses a fine-tuned Qwen model to suggest clearer English. A token is a word or part of a word. Use short passages of up to 650 tokens. The first rewrite can take longer while the model loads.</p>
+      <p>Highlight edits to see the new wording. Verity keeps the original when it detects certain changes to details or formatting. The model can still change meaning or tone, so read both versions before copying.</p>
     </div>
     <h3>When to review</h3>
     <p>Scores from 30% through 70% or a missing model mean <b>Needs review</b>. Displayed scores are rounded. Check the original source before drawing conclusions about authorship.</p>
